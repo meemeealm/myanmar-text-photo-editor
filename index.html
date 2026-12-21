@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Myanmar Typography Studio</title>
+    <meta name="description" content="A clean, modern studio for styling Burmese (Myanmar Unicode) text overlays on photos and custom backgrounds with dynamic Myanmar Unicode fonts and high-resolution export." />
+    <meta property="og:title" content="Myanmar Typography Studio" />
+    <meta property="og:description" content="Style Burmese (Myanmar Unicode) text overlays on photos and custom backgrounds with dynamic Myanmar fonts and crisp high-res export." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Myanmar:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('kabyar_theme');
+          if (t === 'dark') document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#EFEFF2] dark:bg-[#121214] text-zinc-900 dark:text-[#F4F4F5] antialiased selection:bg-[#7C3AED]/25 selection:text-zinc-900 dark:selection:text-[#EDE9FE]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
