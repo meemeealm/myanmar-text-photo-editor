@@ -187,3 +187,16 @@ input[type='number']::selection {
     animation-duration: 200ms;
   }
 }
+
+/* Consistent subtle purple outline & ring on button hover */
+button:not(:disabled):not([role='switch']):not([aria-haspopup='listbox']):not(.no-hover-ring):not([class*='hover:text-rose']):not([class*='hover:border-rose']):not([class*='hover:bg-rose']):hover {
+  outline: 1px solid rgba(124, 58, 237, 0.55);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.16);
+}
+
+.dark button:not(:disabled):not([role='switch']):not([aria-haspopup='listbox']):not(.no-hover-ring):not([class*='hover:text-rose']):not([class*='hover:border-rose']):not([class*='hover:bg-rose']):hover {
+  outline: 1px solid rgba(139, 92, 246, 0.62);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.22);
+}

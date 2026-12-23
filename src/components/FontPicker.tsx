@@ -222,7 +222,11 @@ export const FontPicker: React.FC<FontPickerProps> = ({
         type="button"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] hover:border-zinc-300 dark:hover:border-[#3F3F46] text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
+        className={`no-hover-ring w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-zinc-50 dark:bg-[#121214] border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 ${
+          open
+            ? 'border-[#7C3AED]/70 dark:border-[#8B5CF6]/70 ring-1 ring-[#7C3AED]/25 dark:ring-[#8B5CF6]/30'
+            : 'border-zinc-200 dark:border-[#2A2A30]'
+        }`}
       >
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] truncate">

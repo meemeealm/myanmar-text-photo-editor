@@ -316,7 +316,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       aria-haspopup="listbox"
                       aria-expanded={bgMenuOpen}
                       onClick={() => setBgMenuOpen((v) => !v)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[40px] rounded-lg bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] hover:border-zinc-300 dark:hover:border-[#3F3F46] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[40px] rounded-lg bg-zinc-50 dark:bg-[#121214] border text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 ${
+                        bgMenuOpen
+                          ? 'border-[#7C3AED]/70 dark:border-[#8B5CF6]/70 ring-1 ring-[#7C3AED]/25 dark:ring-[#8B5CF6]/30'
+                          : 'border-zinc-200 dark:border-[#2A2A30]'
+                      }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {renderModeThumb(activeMode.id)}
@@ -1381,7 +1385,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     rows: dims.rows,
                   });
                 }}
-                className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] hover:border-zinc-300 dark:hover:border-[#3F3F46] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer transition-colors"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 cursor-pointer transition-all"
               >
                 <option value="thirds">Rule of Thirds (3 × 3)</option>
                 <option value="4x4">4 × 4 Grid</option>
@@ -1572,7 +1576,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => setBorderOpen((v) => !v)}
-                  className="flex items-center gap-1.5 text-left min-w-0 flex-1"
+                  className="no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1"
                 >
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
@@ -1668,7 +1672,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     onChange={(e) =>
                       onUpdateBorder({ enabled: true, thickness: Number(e.target.value) })
                     }
-                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
                   >
                     {Array.from(
                       new Set([1, 2, 3, 4, 6, 8, 12, 16, 20, 24, border.thickness])
@@ -1737,7 +1741,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     onChange={(e) =>
                       onUpdateBorder({ enabled: true, opacity: Number(e.target.value) / 100 })
                     }
-                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
                   >
                     {Array.from(
                       new Set([
@@ -1778,7 +1782,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => setWatermarkOpen((v) => !v)}
-                  className="flex items-center gap-1.5 text-left min-w-0 flex-1"
+                  className="no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1"
                 >
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
@@ -2000,7 +2004,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       onChange={(e) =>
                         onUpdateWatermark({ enabled: true, fontId: e.target.value })
                       }
-                      className="w-full px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED]"
+                      className="w-full px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
                     >
                       {fonts.some((f) => f.source === 'custom') && (
                         <optgroup label="Custom Fonts">
@@ -2082,7 +2086,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       onChange={(e) =>
                         onUpdateWatermark({ enabled: true, fontSize: Number(e.target.value) })
                       }
-                      className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
                     >
                       {Array.from(
                         new Set([
@@ -2164,7 +2168,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     onChange={(e) =>
                       onUpdateWatermark({ enabled: true, opacity: Number(e.target.value) / 100 })
                     }
-                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
                   >
                     {Array.from(
                       new Set([

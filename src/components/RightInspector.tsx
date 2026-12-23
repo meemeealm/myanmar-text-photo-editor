@@ -112,7 +112,7 @@ const TOGGLE_BOX_OFF =
   'rounded-lg p-3 border transition-colors bg-zinc-50/70 dark:bg-[#121214]/70 border-zinc-200 dark:border-[#2E2E36]';
 
 const SELECT_CLS =
-  'px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer';
+  'px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer';
 
 const buildOptions = (presets: number[], current: number) =>
   Array.from(new Set([...presets, current])).sort((a, b) => a - b);
@@ -527,7 +527,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   strokeEnabled: nextMeta.strokeOnly ? true : decoration.strokeEnabled,
                 });
               }}
-              className="w-full px-2.5 py-2 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED]"
+              className="w-full px-2.5 py-2 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
             >
               {SHAPE_CATALOG.map((item) => (
                 <option key={item.kind} value={item.kind}>
@@ -887,7 +887,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 onChange={(e) =>
                   updateShape({ blendMode: e.target.value as TextBlendMode })
                 }
-                className="w-36 px-2.5 py-1 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED]"
+                className="w-36 px-2.5 py-1 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
               >
                 {BLEND_MODE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -1275,7 +1275,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 const chosen = BURMESE_SAMPLE_PHRASES.find((p) => p.label === e.target.value);
                 if (chosen) update({ text: chosen.text });
               }}
-              className="text-[11px] bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] rounded px-2 py-1 text-zinc-600 dark:text-[#A1A1AA] focus:outline-none focus:border-[#7C3AED]"
+              className="text-[11px] bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] rounded px-2 py-1 text-zinc-600 dark:text-[#A1A1AA] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
             >
               <option value="" disabled>
                 Sample phrases...
@@ -1957,7 +1957,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               onChange={(e) =>
                 update({ blendMode: e.target.value as TextBlendMode })
               }
-              className="w-36 px-2.5 py-1 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED]"
+              className="w-36 px-2.5 py-1 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] hover:border-[#7C3AED]/60 dark:hover:border-[#8B5CF6]/65 hover:ring-1 hover:ring-[#7C3AED]/20 dark:hover:ring-[#8B5CF6]/25 transition-all cursor-pointer"
             >
               {BLEND_MODE_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -1979,7 +1979,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => layer.strokeEnabled && toggleEffectPanel('outline')}
-                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                className={`no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1 ${
                   layer.strokeEnabled ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
@@ -2057,7 +2057,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => layer.curveEnabled && toggleEffectPanel('curve')}
-                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                className={`no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1 ${
                   layer.curveEnabled ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
@@ -2152,7 +2152,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => layer.extrudeEnabled && toggleEffectPanel('extrude')}
-                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                className={`no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1 ${
                   layer.extrudeEnabled ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
@@ -2282,7 +2282,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => layer.shadowEnabled && toggleEffectPanel('shadow')}
-                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                className={`no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1 ${
                   layer.shadowEnabled ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
@@ -2455,7 +2455,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => layer.boxEnabled && toggleEffectPanel('box')}
-                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                className={`no-hover-ring flex items-center gap-1.5 text-left min-w-0 flex-1 ${
                   layer.boxEnabled ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
