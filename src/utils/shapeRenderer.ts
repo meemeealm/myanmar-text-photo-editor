@@ -23,7 +23,7 @@ export const SHAPE_CATALOG: ShapeCatalogItem[] = [
   // Burmese & Editorial Quote Marks
   {
     kind: 'guillemet-open',
-    name: 'Burmese Quote «',
+    name: 'Quote «',
     category: 'quotes',
     defaultWidth: 110,
     defaultHeight: 96,
@@ -37,7 +37,7 @@ export const SHAPE_CATALOG: ShapeCatalogItem[] = [
   },
   {
     kind: 'guillemet-close',
-    name: 'Burmese Quote »',
+    name: 'Quote »',
     category: 'quotes',
     defaultWidth: 110,
     defaultHeight: 96,
@@ -81,7 +81,7 @@ export const SHAPE_CATALOG: ShapeCatalogItem[] = [
   // Dividers & Myanmar Ornaments
   {
     kind: 'burmese-poudma',
-    name: 'Poud-Ma ။ Divider',
+    name: 'Divider',
     category: 'dividers',
     defaultWidth: 380,
     defaultHeight: 44,
@@ -227,7 +227,7 @@ export const SHAPE_CATALOG: ShapeCatalogItem[] = [
   },
   {
     kind: 'arch',
-    name: 'Bagan Arch',
+    name: 'Arch',
     category: 'shapes',
     defaultWidth: 460,
     defaultHeight: 580,

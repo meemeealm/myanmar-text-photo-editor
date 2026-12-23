@@ -123,6 +123,76 @@ export function deriveFontDisplayName(path: string): string {
     .join(' ');
 }
 
+interface EnglishFontSeed {
+  name: string;
+  googleQuery: string;
+  category: NonNullable<FontItem['category']>;
+  weights: string[];
+}
+
+const ENGLISH_FONT_SEEDS: EnglishFontSeed[] = [
+  // Display / Headlines
+  { name: 'Bebas Neue', googleQuery: 'Bebas+Neue', category: 'display', weights: ['400'] },
+  { name: 'Oswald', googleQuery: 'Oswald:wght@400;700', category: 'display', weights: ['400', '700'] },
+  { name: 'Anton', googleQuery: 'Anton', category: 'display', weights: ['400'] },
+  { name: 'Archivo Black', googleQuery: 'Archivo+Black', category: 'display', weights: ['400'] },
+  { name: 'Abril Fatface', googleQuery: 'Abril+Fatface', category: 'display', weights: ['400'] },
+  { name: 'Righteous', googleQuery: 'Righteous', category: 'display', weights: ['400'] },
+  { name: 'Syne', googleQuery: 'Syne:wght@400;700', category: 'display', weights: ['400', '700'] },
+  { name: 'Space Grotesk', googleQuery: 'Space+Grotesk:wght@400;700', category: 'display', weights: ['400', '700'] },
+  { name: 'Unbounded', googleQuery: 'Unbounded:wght@400;700', category: 'display', weights: ['400', '700'] },
+
+  // Serif / Editorial
+  { name: 'Playfair Display', googleQuery: 'Playfair+Display:ital,wght@0,400;0,700;1,400;1,700', category: 'serif', weights: ['400', '700'] },
+  { name: 'Cormorant Garamond', googleQuery: 'Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700', category: 'serif', weights: ['400', '700'] },
+  { name: 'DM Serif Display', googleQuery: 'DM+Serif+Display:ital@0;1', category: 'serif', weights: ['400'] },
+  { name: 'Bodoni Moda', googleQuery: 'Bodoni+Moda:ital,wght@0,400;0,700;1,400;1,700', category: 'serif', weights: ['400', '700'] },
+  { name: 'Libre Baskerville', googleQuery: 'Libre+Baskerville:ital,wght@0,400;0,700;1,400', category: 'serif', weights: ['400', '700'] },
+  { name: 'Cinzel', googleQuery: 'Cinzel:wght@400;700', category: 'serif', weights: ['400', '700'] },
+  { name: 'Lora', googleQuery: 'Lora:ital,wght@0,400;0,700;1,400;1,700', category: 'serif', weights: ['400', '700'] },
+  { name: 'Merriweather', googleQuery: 'Merriweather:ital,wght@0,400;0,700;1,400;1,700', category: 'serif', weights: ['400', '700'] },
+
+  // Sans-Serif / Modern
+  { name: 'Inter', googleQuery: 'Inter:wght@400;700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Montserrat', googleQuery: 'Montserrat:ital,wght@0,400;0,700;1,400;1,700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Poppins', googleQuery: 'Poppins:ital,wght@0,400;0,700;1,400;1,700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Raleway', googleQuery: 'Raleway:ital,wght@0,400;0,700;1,400;1,700', category: 'sans', weights: ['400', '700'] },
+  { name: 'DM Sans', googleQuery: 'DM+Sans:ital,wght@0,400;0,700;1,400;1,700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Plus Jakarta Sans', googleQuery: 'Plus+Jakarta+Sans:wght@400;700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Manrope', googleQuery: 'Manrope:wght@400;700', category: 'sans', weights: ['400', '700'] },
+  { name: 'Outfit', googleQuery: 'Outfit:wght@400;700', category: 'sans', weights: ['400', '700'] },
+
+  // Script / Handwriting
+  { name: 'Great Vibes', googleQuery: 'Great+Vibes', category: 'handwriting', weights: ['400'] },
+  { name: 'Pacifico', googleQuery: 'Pacifico', category: 'handwriting', weights: ['400'] },
+  { name: 'Dancing Script', googleQuery: 'Dancing+Script:wght@400;700', category: 'handwriting', weights: ['400', '700'] },
+  { name: 'Caveat', googleQuery: 'Caveat:wght@400;700', category: 'handwriting', weights: ['400', '700'] },
+  { name: 'Sacramento', googleQuery: 'Sacramento', category: 'handwriting', weights: ['400'] },
+  { name: 'Allura', googleQuery: 'Allura', category: 'handwriting', weights: ['400'] },
+  { name: 'Pinyon Script', googleQuery: 'Pinyon+Script', category: 'handwriting', weights: ['400'] },
+
+  // Monospace
+  { name: 'JetBrains Mono', googleQuery: 'JetBrains+Mono:wght@400;700', category: 'mono', weights: ['400', '700'] },
+  { name: 'Space Mono', googleQuery: 'Space+Mono:ital,wght@0,400;0,700;1,400;1,700', category: 'mono', weights: ['400', '700'] },
+  { name: 'IBM Plex Mono', googleQuery: 'IBM+Plex+Mono:ital,wght@0,400;0,700;1,400;1,700', category: 'mono', weights: ['400', '700'] },
+];
+
+const ENGLISH_FONT_ITEMS: FontItem[] = ENGLISH_FONT_SEEDS.map((seed) => ({
+  id: `google:${seed.name.toLowerCase().replace(/\s+/g, '-')}`,
+  name: seed.name,
+  family: seed.name,
+  path: `english/${seed.category}/${seed.name}`,
+  url: `https://fonts.googleapis.com/css2?family=${seed.googleQuery}&display=swap`,
+  source: 'google',
+  script: 'english',
+  category: seed.category,
+  weights: seed.weights,
+}));
+
+export function getEnglishFonts(): FontItem[] {
+  return ENGLISH_FONT_ITEMS;
+}
+
 export function createGitHubFontItem(path: string): FontItem {
   return {
     id: path,
@@ -131,6 +201,7 @@ export function createGitHubFontItem(path: string): FontItem {
     path,
     url: `${GITHUB_RAW_BASE}${encodeRepoPath(path)}`,
     source: 'github',
+    script: 'myanmar',
   };
 }
 
@@ -217,6 +288,45 @@ export function isFontFailed(family: string): boolean {
   return failedFontFamilies.has(family);
 }
 
+function ensureGoogleStylesheet(id: string, href: string): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve();
+  const existing = document.querySelector<HTMLLinkElement>(`link[data-google-font="${id}"]`);
+  if (existing) {
+    if (existing.sheet) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Stylesheet failed')), {
+        once: true,
+      });
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.dataset.googleFont = id;
+    const timeoutId = window.setTimeout(() => resolve(), 6000);
+    link.addEventListener(
+      'load',
+      () => {
+        window.clearTimeout(timeoutId);
+        resolve();
+      },
+      { once: true }
+    );
+    link.addEventListener(
+      'error',
+      () => {
+        window.clearTimeout(timeoutId);
+        reject(new Error('Stylesheet failed'));
+      },
+      { once: true }
+    );
+    document.head.appendChild(link);
+  });
+}
+
 export async function ensureFontLoaded(font: FontItem): Promise<boolean> {
   if (loadedFontFamilies.has(font.family)) {
     return true;
@@ -231,6 +341,17 @@ export async function ensureFontLoaded(font: FontItem): Promise<boolean> {
 
   const loadPromise = (async () => {
     try {
+      if (font.source === 'google') {
+        await ensureGoogleStylesheet(font.id, font.url);
+        const weights = font.weights && font.weights.length > 0 ? font.weights : ['400'];
+        await Promise.allSettled(
+          weights.map((w) => document.fonts.load(`${w} 32px "${font.family}"`))
+        );
+        await document.fonts.ready;
+        loadedFontFamilies.add(font.family);
+        return true;
+      }
+
       const face = new FontFace(font.family, `url("${font.url}")`, {
         display: 'swap',
       });
@@ -272,4 +393,53 @@ export async function registerCustomFontFile(file: File): Promise<FontItem> {
     url: '',
     source: 'custom',
   };
+}
+
+export function resolveLayerFonts(
+  layer: { fontId: string; englishFontId?: string | null },
+  fonts: FontItem[]
+): {
+  myanmarFont: FontItem | undefined;
+  englishFont: FontItem | undefined;
+  primaryIsEnglish: boolean;
+} {
+  const primaryFont = fonts.find((f) => f.id === layer.fontId);
+  const explicitEnglish = layer.englishFontId
+    ? fonts.find((f) => f.id === layer.englishFontId)
+    : undefined;
+  const primaryIsEnglish = primaryFont?.script === 'english';
+
+  if (primaryIsEnglish) {
+    return {
+      myanmarFont: undefined,
+      englishFont: explicitEnglish || primaryFont,
+      primaryIsEnglish: true,
+    };
+  }
+
+  return {
+    myanmarFont: primaryFont,
+    englishFont: explicitEnglish,
+    primaryIsEnglish: false,
+  };
+}
+
+export function buildLayerFontFamily(
+  layer: { fontId: string; englishFontId?: string | null },
+  fonts: FontItem[]
+): string {
+  const { myanmarFont, englishFont } = resolveLayerFonts(layer, fonts);
+  const families: string[] = [];
+
+  if (englishFont) {
+    families.push(`"${englishFont.family}"`);
+  }
+  if (myanmarFont && myanmarFont.family !== englishFont?.family) {
+    families.push(`"${myanmarFont.family}"`);
+  }
+  if (!families.includes('"Noto Sans Myanmar"')) {
+    families.push('"Noto Sans Myanmar"');
+  }
+  families.push('sans-serif');
+  return families.join(', ');
 }

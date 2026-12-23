@@ -15,6 +15,7 @@ import {
   AlignVerticalSpaceBetween,
   Bold,
   Check,
+  ChevronDown,
   ClipboardPaste,
   Copy,
   FlipHorizontal2,
@@ -39,6 +40,7 @@ import type {
   TextBlendMode,
   TextLayer,
 } from '../types/editor';
+import { resolveLayerFonts } from '../services/fontService';
 import { BLEND_MODE_OPTIONS } from '../utils/curvedText';
 import { getShapeCatalogItem, SHAPE_CATALOG } from '../utils/shapeRenderer';
 import { FontPicker } from './FontPicker';
@@ -76,7 +78,7 @@ interface RightInspectorProps {
   onDuplicateSelected: () => void;
   hasCopiedItem: boolean;
   justCopied: boolean;
-  onUploadCustomFont: (file: File) => Promise<void>;
+  onUploadCustomFont: (file: File, target?: 'myanmar' | 'english') => Promise<void>;
 }
 
 const ToggleSwitch: React.FC<{
@@ -109,6 +111,12 @@ const TOGGLE_BOX_ON =
 const TOGGLE_BOX_OFF =
   'rounded-lg p-3 border transition-colors bg-zinc-50/70 dark:bg-[#121214]/70 border-zinc-200 dark:border-[#2E2E36]';
 
+const SELECT_CLS =
+  'px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer';
+
+const buildOptions = (presets: number[], current: number) =>
+  Array.from(new Set([...presets, current])).sort((a, b) => a - b);
+
 export const RightInspector: React.FC<RightInspectorProps> = ({
   layer,
   decoration,
@@ -139,6 +147,15 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [alignTarget, setAlignTarget] = useState<'selection' | 'canvas'>('selection');
   const [uniformGapPx, setUniformGapPx] = useState<number>(24);
+  const [inspectorTab, setInspectorTab] = useState<'type' | 'color' | 'effects'>('type');
+  const [collapsedEffects, setCollapsedEffects] = useState<Record<string, boolean>>({});
+
+  const toggleEffectPanel = (key: string) => {
+    setCollapsedEffects((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const expandEffectPanel = (key: string) => {
+    setCollapsedEffects((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+  };
 
   const renderQuickActionBar = (itemLabel: string) => (
     <div className="grid grid-cols-3 gap-1.5">
@@ -807,7 +824,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                         </div>
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-zinc-600 dark:text-[#A1A1AA]">Gradient Angle</span>
+                            <span className="text-zinc-600 dark:text-[#A1A1AA]">Angle</span>
                             <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
                               {decoration.gradientAngle}°
                             </span>
@@ -1177,19 +1194,59 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     }
   };
 
-  return (
-    <aside className="w-full lg:w-[328px] shrink-0 bg-white dark:bg-[#1E1E22] lg:border-l border-zinc-200 dark:border-[#2A2A30] flex flex-col h-full overflow-y-auto">
-      <div className="p-4 pb-8 lg:pb-4 space-y-5">
-        {renderQuickActionBar('text box')}
+  const hasActiveEffects = Boolean(
+    layer.strokeEnabled ||
+      layer.curveEnabled ||
+      layer.extrudeEnabled ||
+      layer.shadowEnabled ||
+      layer.boxEnabled
+  );
 
-        {/* 1. Burmese Text Input */}
+  return (
+    <aside className="w-full lg:w-[328px] shrink-0 bg-white dark:bg-[#1E1E22] lg:border-l border-zinc-200 dark:border-[#2A2A30] flex flex-col h-full overflow-hidden">
+      {/* Sticky Quick Actions + Inspector Sub-Tabs */}
+      <div className="shrink-0 px-4 pt-3 pb-2.5 border-b border-zinc-200 dark:border-[#2A2A30] space-y-2.5 bg-white dark:bg-[#1E1E22]">
+        {renderQuickActionBar('text box')}
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
+          {(
+            [
+              { id: 'type', label: 'Type', dot: false },
+              { id: 'color', label: 'Color', dot: false },
+              { id: 'effects', label: 'Effects', dot: hasActiveEffects },
+            ] as const
+          ).map((tab) => {
+            const active = inspectorTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setInspectorTab(tab.id)}
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.dot && <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 pb-8 lg:pb-4 space-y-4">
+        {inspectorTab === 'type' && (
+          <>
+        {/* 1. Text Input */}
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="burmese-text-input"
               className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]"
             >
-              Burmese Unicode Text
+              Text
             </label>
             <select
               aria-label="Insert sample Burmese phrase"
@@ -1227,6 +1284,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           <div className="flex items-center gap-1 flex-wrap">
             <button
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => wrapBurmeseQuotes('«', '»')}
               title="Wrap text in Burmese « » quotes"
               className="px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-200 dark:bg-[#121214] dark:hover:bg-[#26262D] border border-zinc-200 dark:border-[#2A2A30] text-[11px] font-medium text-violet-700 dark:text-[#A78BFA] transition-colors whitespace-nowrap"
@@ -1235,6 +1293,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             </button>
             <button
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => wrapBurmeseQuotes('“', '”')}
               title="Wrap text in curly “ ” quotes"
               className="px-2 py-1 rounded bg-zinc-100 hover:bg-zinc-200 dark:bg-[#121214] dark:hover:bg-[#26262D] border border-zinc-200 dark:border-[#2A2A30] text-[11px] font-medium text-violet-700 dark:text-[#A78BFA] transition-colors whitespace-nowrap"
@@ -1245,6 +1304,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 key={mark}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insertBurmeseMark(mark)}
                 title={`Insert ${mark}`}
                 className="min-w-[26px] px-1.5 py-1 rounded bg-zinc-50 hover:bg-zinc-200 dark:bg-[#121214] dark:hover:bg-[#26262D] border border-zinc-200 dark:border-[#2A2A30] text-xs font-medium text-zinc-800 dark:text-[#E4E4E7] transition-colors"
@@ -1255,18 +1315,119 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 2. Font & Weight */}
+        {/* 2. Fonts */}
         <section className="space-y-3 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
           <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-            Font & Weight
+            Fonts
           </h3>
-          <FontPicker
-            fonts={fonts}
-            selectedFontId={layer.fontId}
-            catalogSource={catalogSource}
-            onSelectFont={(fontId) => update({ fontId })}
-            onUploadCustomFont={onUploadCustomFont}
-          />
+          {(() => {
+            const { myanmarFont, englishFont, primaryIsEnglish } = resolveLayerFonts(
+              layer,
+              fonts
+            );
+            const hasBurmese = /[\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]/.test(layer.text);
+            const hasEnglish = /[A-Za-z]/.test(layer.text);
+            const fallbackMyanmarId =
+              fonts.find((f) => f.source === 'github')?.id || 'Pyidaungsu/pyidaungsu.ttf';
+
+            return (
+              <div className="space-y-2.5">
+                {hasBurmese && hasEnglish && (
+                  <p className="text-[11px] text-violet-700 dark:text-[#C4B5FD] bg-[#7C3AED]/[0.08] dark:bg-[#8B5CF6]/[0.12] border border-[#7C3AED]/25 rounded-md px-2.5 py-1.5 leading-snug">
+                    Mixed Burmese + English detected — pick a separate font for each below.
+                  </p>
+                )}
+
+                <div className="space-y-1">
+                  <span className="text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                    Myanmar
+                  </span>
+                  <FontPicker
+                    fonts={fonts}
+                    selectedFontId={myanmarFont?.id ?? null}
+                    defaultScriptFilter="myanmar"
+                    showUpload={false}
+                    emptyLabel="Noto Sans Myanmar (Default)"
+                    catalogSource={catalogSource}
+                    onSelectFont={(pickedId) => {
+                      const picked = fonts.find((f) => f.id === pickedId);
+                      if (picked?.script === 'english') {
+                        update({
+                          englishFontId: pickedId,
+                          ...(primaryIsEnglish ? { fontId: fallbackMyanmarId } : {}),
+                        });
+                      } else {
+                        update({
+                          fontId: pickedId,
+                          ...(primaryIsEnglish && !layer.englishFontId
+                            ? { englishFontId: layer.fontId }
+                            : {}),
+                        });
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                      English
+                    </span>
+                    {englishFont && (
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() =>
+                          update({
+                            englishFontId: null,
+                            ...(primaryIsEnglish ? { fontId: fallbackMyanmarId } : {}),
+                          })
+                        }
+                        className="text-[11px] text-violet-700 dark:text-[#A78BFA] hover:underline"
+                      >
+                        Match Myanmar
+                      </button>
+                    )}
+                  </div>
+                  <FontPicker
+                    fonts={fonts}
+                    selectedFontId={englishFont?.id ?? null}
+                    defaultScriptFilter="english"
+                    showUpload
+                    emptyLabel="Same as Myanmar Font"
+                    emptyPreview="Uses Myanmar font for English letters"
+                    clearLabel="Same as Myanmar Font"
+                    onClear={() =>
+                      update({
+                        englishFontId: null,
+                        ...(primaryIsEnglish ? { fontId: fallbackMyanmarId } : {}),
+                      })
+                    }
+                    catalogSource={catalogSource}
+                    onSelectFont={(pickedId) => {
+                      const picked = fonts.find((f) => f.id === pickedId);
+                      if (picked?.script === 'english' || picked?.source === 'custom') {
+                        update({
+                          englishFontId: pickedId,
+                          ...(primaryIsEnglish ? { fontId: fallbackMyanmarId } : {}),
+                        });
+                      } else {
+                        update({
+                          fontId: pickedId,
+                          ...(primaryIsEnglish && !layer.englishFontId
+                            ? { englishFontId: layer.fontId }
+                            : {}),
+                        });
+                      }
+                    }}
+                    onUploadCustomFont={(file) =>
+                      onUploadCustomFont(file, hasEnglish && !hasBurmese ? 'english' : 'myanmar')
+                    }
+                  />
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Font Size Slider + Numeric Input */}
           <div className="space-y-1.5 pt-1">
@@ -1304,6 +1465,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             <div className="flex items-center gap-1 bg-zinc-100 dark:bg-[#121214] p-1 rounded-md border border-zinc-200 dark:border-[#2A2A30]">
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() =>
                   update({ fontWeight: layer.fontWeight === 'bold' ? 'normal' : 'bold' })
                 }
@@ -1318,6 +1480,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               </button>
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() =>
                   update({ fontStyle: layer.fontStyle === 'italic' ? 'normal' : 'italic' })
                 }
@@ -1345,6 +1508,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   <button
                     key={item.id}
                     type="button"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => update({ textAlign: item.id })}
                     className={`p-1.5 rounded transition-colors ${
                       layer.textAlign === item.id
@@ -1361,31 +1525,37 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 3. Spacing & Rotation */}
+        {/* 3. Spacing */}
         <section className="space-y-3 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
           <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-            Spacing & Geometry
+            Spacing
           </h3>
 
           {/* Line Height (1.0 - 2.5 for Burmese diacritics) */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-600 dark:text-[#A1A1AA]">Line Height</span>
-              <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                {layer.lineHeight.toFixed(2)}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1.0}
-              max={2.5}
-              step={0.05}
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="layer-line-height-select"
+              className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+            >
+              Line Height
+            </label>
+            <select
+              id="layer-line-height-select"
               value={layer.lineHeight}
               onChange={(e) =>
                 update({ lineHeight: Number(e.target.value) }, `lh-${layer.id}`)
               }
-              className="w-full studio-slider"
-            />
+              className={SELECT_CLS}
+            >
+              {buildOptions(
+                [1, 1.15, 1.25, 1.35, 1.5, 1.65, 1.8, 2, 2.25, 2.5],
+                layer.lineHeight
+              ).map((lh) => (
+                <option key={lh} value={lh}>
+                  {lh.toFixed(2)}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Letter Spacing & Word Spacing */}
@@ -1526,15 +1696,13 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             </div>
           </div>
         </section>
+          </>
+        )}
 
-        {/* 4. Quick Style Tweaks */}
-        <section className="space-y-2.5 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-              Style Tweaks
-            </h3>
-            <span className="text-[11px] text-zinc-500 dark:text-[#71717A]">1-tap effects</span>
-          </div>
+        {inspectorTab === 'color' && (
+          <>
+        {/* 4. Tweaks */}
+        <section className="space-y-2.5">
           <div className="grid grid-cols-3 gap-1.5">
             {(
               [
@@ -1607,6 +1775,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               <button
                 key={tweak.id}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => update(tweak.patch)}
                 className="py-2 lg:py-1.5 px-2 rounded-md bg-zinc-50 hover:bg-violet-500/[0.08] dark:bg-[#121214] dark:hover:bg-[#8B5CF6]/[0.14] border border-zinc-200 dark:border-[#2E2E36] hover:border-[#7C3AED]/60 text-xs font-medium text-zinc-800 dark:text-[#E4E4E7] transition-colors whitespace-nowrap"
               >
@@ -1616,17 +1785,18 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 5. Color & Fill */}
+        {/* 5. Fill */}
         <section className="space-y-3 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-              Color & Fill
+              Fill
             </h3>
             <div className="flex gap-1 bg-zinc-100 dark:bg-[#121214] p-0.5 rounded border border-zinc-200 dark:border-[#2A2A30]">
               {(['solid', 'gradient'] as const).map((type) => (
                 <button
                   key={type}
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => update({ fillType: type })}
                   className={`px-2 py-0.5 text-[11px] rounded capitalize ${
                     layer.fillType === type
@@ -1648,6 +1818,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     <button
                       key={hex}
                       type="button"
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => update({ color: hex })}
                       className={`w-5 h-5 rounded-sm border ${
                         layer.color.toLowerCase() === hex.toLowerCase()
@@ -1726,22 +1897,30 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           )}
 
           {/* Layer Opacity */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-600 dark:text-[#A1A1AA]">Opacity</span>
-              <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                {Math.round(layer.opacity * 100)}%
-              </span>
-            </div>
-            <input
-              type="range"
-              min={0.1}
-              max={1}
-              step={0.01}
-              value={layer.opacity}
-              onChange={(e) => update({ opacity: Number(e.target.value) }, `op-${layer.id}`)}
-              className="w-full studio-slider"
-            />
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="layer-opacity-select"
+              className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+            >
+              Opacity
+            </label>
+            <select
+              id="layer-opacity-select"
+              value={Math.round(layer.opacity * 100)}
+              onChange={(e) =>
+                update({ opacity: Number(e.target.value) / 100 }, `op-${layer.id}`)
+              }
+              className={SELECT_CLS}
+            >
+              {buildOptions(
+                [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+                Math.round(layer.opacity * 100)
+              ).map((pct) => (
+                <option key={pct} value={pct}>
+                  {pct}%
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Text Blend Mode */}
@@ -1768,22 +1947,44 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             </select>
           </div>
         </section>
+          </>
+        )}
 
-        {/* 5. Outline / Stroke */}
-        <section className="pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
+        {inspectorTab === 'effects' && (
+          <>
+        {/* 5. Outline */}
+        <section>
           <div className={`space-y-3 ${layer.strokeEnabled ? TOGGLE_BOX_ON : TOGGLE_BOX_OFF}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                Outline / Stroke
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => layer.strokeEnabled && toggleEffectPanel('outline')}
+                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                  layer.strokeEnabled ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                {layer.strokeEnabled && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      collapsedEffects.outline ? '-rotate-90' : ''
+                    }`}
+                  />
+                )}
+                <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
+                  Outline
+                </h3>
+              </button>
               <ToggleSwitch
                 checked={layer.strokeEnabled}
-                onChange={(v) => update({ strokeEnabled: v })}
+                onChange={(v) => {
+                  update({ strokeEnabled: v });
+                  if (v) expandEffectPanel('outline');
+                }}
                 label="Toggle text outline"
               />
             </div>
 
-            {layer.strokeEnabled && (
+            {layer.strokeEnabled && !collapsedEffects.outline && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">Stroke Color</span>
@@ -1799,53 +2000,75 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     />
                   </label>
                 </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-600 dark:text-[#A1A1AA]">Thickness</span>
-                    <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                      {layer.strokeWidth}px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={16}
-                    step={0.5}
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="outline-thickness-select"
+                    className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                  >
+                    Thickness
+                  </label>
+                  <select
+                    id="outline-thickness-select"
                     value={layer.strokeWidth}
                     onChange={(e) =>
                       update({ strokeWidth: Number(e.target.value) }, `sw-${layer.id}`)
                     }
-                    className="w-full studio-slider"
-                  />
+                    className={SELECT_CLS}
+                  >
+                    {buildOptions(
+                      [0.5, 1, 1.5, 2, 3, 4, 6, 8, 10, 12, 16],
+                      layer.strokeWidth
+                    ).map((val) => (
+                      <option key={val} value={val}>
+                        {val} px
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}
           </div>
         </section>
 
-        {/* 6. Curved / Arc Text */}
-        <section className="pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
+        {/* 6. Curve */}
+        <section>
           <div className={`space-y-3 ${layer.curveEnabled ? TOGGLE_BOX_ON : TOGGLE_BOX_OFF}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                Curved / Arc Text
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => layer.curveEnabled && toggleEffectPanel('curve')}
+                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                  layer.curveEnabled ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                {layer.curveEnabled && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      collapsedEffects.curve ? '-rotate-90' : ''
+                    }`}
+                  />
+                )}
+                <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
+                  Curve
+                </h3>
+              </button>
               <ToggleSwitch
                 checked={Boolean(layer.curveEnabled)}
-                onChange={(v) =>
+                onChange={(v) => {
                   update({
                     curveEnabled: v,
                     curveAmount:
                       v && (!layer.curveAmount || layer.curveAmount === 0)
                         ? 45
                         : layer.curveAmount ?? 45,
-                  })
-                }
+                  });
+                  if (v) expandEffectPanel('curve');
+                }}
                 label="Toggle curved arc text"
               />
             </div>
 
-            {layer.curveEnabled && (
+            {layer.curveEnabled && !collapsedEffects.curve && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-zinc-100/90 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
                   <button
@@ -1902,28 +2125,44 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 8. 3D Extrude */}
-        <section className="pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
+        {/* 8. 3D */}
+        <section>
           <div className={`space-y-3 ${layer.extrudeEnabled ? TOGGLE_BOX_ON : TOGGLE_BOX_OFF}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                3D Extrude
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => layer.extrudeEnabled && toggleEffectPanel('extrude')}
+                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                  layer.extrudeEnabled ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                {layer.extrudeEnabled && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      collapsedEffects.extrude ? '-rotate-90' : ''
+                    }`}
+                  />
+                )}
+                <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
+                  3D
+                </h3>
+              </button>
               <ToggleSwitch
                 checked={Boolean(layer.extrudeEnabled)}
-                onChange={(v) =>
+                onChange={(v) => {
                   update({
                     extrudeEnabled: v,
                     extrudeDepth: layer.extrudeDepth ?? 10,
                     extrudeAngle: layer.extrudeAngle ?? 135,
                     extrudeColor: layer.extrudeColor ?? '#4C1D95',
-                  })
-                }
+                  });
+                  if (v) expandEffectPanel('extrude');
+                }}
                 label="Toggle 3D extrude"
               />
             </div>
 
-            {layer.extrudeEnabled && (
+            {layer.extrudeEnabled && !collapsedEffects.extrude && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">Extrude Color</span>
@@ -1941,24 +2180,30 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">Depth</span>
-                      <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                        {layer.extrudeDepth ?? 10}px
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={1}
-                      max={28}
-                      step={1}
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="extrude-depth-select"
+                      className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                    >
+                      Depth
+                    </label>
+                    <select
+                      id="extrude-depth-select"
                       value={layer.extrudeDepth ?? 10}
                       onChange={(e) =>
                         update({ extrudeDepth: Number(e.target.value) }, `exd-${layer.id}`)
                       }
-                      className="w-full studio-slider"
-                    />
+                      className={SELECT_CLS}
+                    >
+                      {buildOptions(
+                        [1, 2, 4, 6, 8, 10, 12, 16, 20, 24, 28],
+                        layer.extrudeDepth ?? 10
+                      ).map((val) => (
+                        <option key={val} value={val}>
+                          {val} px
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -2010,21 +2255,39 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 9. Drop Shadow & Glow */}
-        <section className="pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
+        {/* 9. Shadow */}
+        <section>
           <div className={`space-y-3 ${layer.shadowEnabled ? TOGGLE_BOX_ON : TOGGLE_BOX_OFF}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                Drop Shadow & Glow
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => layer.shadowEnabled && toggleEffectPanel('shadow')}
+                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                  layer.shadowEnabled ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                {layer.shadowEnabled && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      collapsedEffects.shadow ? '-rotate-90' : ''
+                    }`}
+                  />
+                )}
+                <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
+                  Shadow
+                </h3>
+              </button>
               <ToggleSwitch
                 checked={layer.shadowEnabled}
-                onChange={(v) => update({ shadowEnabled: v })}
+                onChange={(v) => {
+                  update({ shadowEnabled: v });
+                  if (v) expandEffectPanel('shadow');
+                }}
                 label="Toggle drop shadow"
               />
             </div>
 
-            {layer.shadowEnabled && (
+            {layer.shadowEnabled && !collapsedEffects.shadow && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">Shadow Color</span>
@@ -2095,24 +2358,30 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                       className="w-full studio-slider"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">Opacity</span>
-                      <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                        {Math.round(layer.shadowOpacity * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.05}
-                      max={1}
-                      step={0.05}
-                      value={layer.shadowOpacity}
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="shadow-opacity-select"
+                      className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                    >
+                      Opacity
+                    </label>
+                    <select
+                      id="shadow-opacity-select"
+                      value={Math.round(layer.shadowOpacity * 100)}
                       onChange={(e) =>
-                        update({ shadowOpacity: Number(e.target.value) }, `sho-${layer.id}`)
+                        update({ shadowOpacity: Number(e.target.value) / 100 }, `sho-${layer.id}`)
                       }
-                      className="w-full studio-slider"
-                    />
+                      className={SELECT_CLS}
+                    >
+                      {buildOptions(
+                        [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+                        Math.round(layer.shadowOpacity * 100)
+                      ).map((pct) => (
+                        <option key={pct} value={pct}>
+                          {pct}%
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -2159,27 +2428,47 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           </div>
         </section>
 
-        {/* 10. Background Box / Pill / Square */}
-        <section className="pt-4 border-t border-zinc-300 dark:border-[#3A3A44] pb-4">
+        {/* 10. Box */}
+        <section className="pb-4">
           <div className={`space-y-3 ${layer.boxEnabled ? TOGGLE_BOX_ON : TOGGLE_BOX_OFF}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                Background Box / Square
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => layer.boxEnabled && toggleEffectPanel('box')}
+                className={`flex items-center gap-1.5 text-left min-w-0 flex-1 ${
+                  layer.boxEnabled ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                {layer.boxEnabled && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      collapsedEffects.box ? '-rotate-90' : ''
+                    }`}
+                  />
+                )}
+                <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
+                  Box
+                </h3>
+              </button>
               <ToggleSwitch
                 checked={layer.boxEnabled}
-                onChange={(v) => update({ boxEnabled: v })}
+                onChange={(v) => {
+                  update({ boxEnabled: v });
+                  if (v) expandEffectPanel('box');
+                }}
                 label="Toggle background pill box"
               />
             </div>
 
-            {layer.curveEnabled && layer.curveAmount !== 0 && (
+            {layer.curveEnabled && layer.curveAmount !== 0 && !collapsedEffects.box && (
               <p className="text-[11px] text-zinc-500 dark:text-[#71717A]">
                 Box backdrop applies to straight text layers.
               </p>
             )}
 
-            {layer.boxEnabled && !(layer.curveEnabled && layer.curveAmount !== 0) && (
+            {layer.boxEnabled &&
+              !collapsedEffects.box &&
+              !(layer.curveEnabled && layer.curveAmount !== 0) && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-zinc-100/90 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
                   <button
@@ -2222,24 +2511,30 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">Opacity</span>
-                      <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                        {Math.round(layer.boxOpacity * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.05}
-                      max={1}
-                      step={0.05}
-                      value={layer.boxOpacity}
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="box-opacity-select"
+                      className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                    >
+                      Opacity
+                    </label>
+                    <select
+                      id="box-opacity-select"
+                      value={Math.round(layer.boxOpacity * 100)}
                       onChange={(e) =>
-                        update({ boxOpacity: Number(e.target.value) }, `bo-${layer.id}`)
+                        update({ boxOpacity: Number(e.target.value) / 100 }, `bo-${layer.id}`)
                       }
-                      className="w-full studio-slider"
-                    />
+                      className={SELECT_CLS}
+                    >
+                      {buildOptions(
+                        [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+                        Math.round(layer.boxOpacity * 100)
+                      ).map((pct) => (
+                        <option key={pct} value={pct}>
+                          {pct}%
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -2336,24 +2631,30 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                           />
                         </label>
                       </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-zinc-600 dark:text-[#A1A1AA]">Width</span>
-                          <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                            {layer.boxBorderWidth ?? 3}px
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={1}
-                          max={12}
-                          step={1}
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="box-border-width-select"
+                          className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                        >
+                          Width
+                        </label>
+                        <select
+                          id="box-border-width-select"
                           value={layer.boxBorderWidth ?? 3}
                           onChange={(e) =>
                             update({ boxBorderWidth: Number(e.target.value) }, `bbw-${layer.id}`)
                           }
-                          className="w-full studio-slider"
-                        />
+                          className={SELECT_CLS}
+                        >
+                          {buildOptions(
+                            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+                            layer.boxBorderWidth ?? 3
+                          ).map((val) => (
+                            <option key={val} value={val}>
+                              {val} px
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   )}
@@ -2441,6 +2742,8 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             )}
           </div>
         </section>
+          </>
+        )}
       </div>
     </aside>
   );

@@ -3,6 +3,8 @@ import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
+  Check,
+  ChevronDown,
   ClipboardPaste,
   Copy,
   Eye,
@@ -47,7 +49,7 @@ import type {
 } from '../types/editor';
 import { buildShapePaths, SHAPE_CATALOG } from '../utils/shapeRenderer';
 
-export type LeftTab = 'background' | 'presets' | 'shapes' | 'layers' | 'grid' | 'frame';
+export type LeftTab = 'background' | 'presets' | 'shapes' | 'layers' | 'canvas';
 
 interface LeftSidebarProps {
   activeTab: LeftTab;
@@ -136,6 +138,22 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [watermarkImageError, setWatermarkImageError] = useState<string | null>(null);
   const [draftWidth, setDraftWidth] = useState<string>(String(background.canvasWidth));
   const [draftHeight, setDraftHeight] = useState<string>(String(background.canvasHeight));
+  const [canvasSubTab, setCanvasSubTab] = useState<'grid' | 'frame'>('grid');
+  const [borderOpen, setBorderOpen] = useState(true);
+  const [watermarkOpen, setWatermarkOpen] = useState(true);
+  const [bgMenuOpen, setBgMenuOpen] = useState(false);
+  const bgMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!bgMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (bgMenuRef.current && !bgMenuRef.current.contains(e.target as Node)) {
+        setBgMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [bgMenuOpen]);
 
   useEffect(() => {
     setDraftWidth(String(background.canvasWidth));
@@ -187,15 +205,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     <aside className="w-full lg:w-[328px] shrink-0 bg-white dark:bg-[#1E1E22] lg:border-r border-zinc-200 dark:border-[#2A2A30] flex flex-col h-full overflow-hidden">
       {/* Segmented Navigation Tabs */}
       <div className="p-2 border-b border-zinc-200 dark:border-[#2A2A30] shrink-0">
-        <div className="grid grid-cols-6 gap-0.5 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214]">
+        <div className="grid grid-cols-5 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214]">
           {(
             [
               { id: 'background', label: 'Backdrop', icon: ImageIcon },
               { id: 'presets', label: 'Presets', icon: Sparkles },
               { id: 'shapes', label: 'Shapes', icon: Shapes },
               { id: 'layers', label: 'Layers', icon: Layers },
-              { id: 'grid', label: 'Grid', icon: Grid3x3 },
-              { id: 'frame', label: 'Frame', icon: Frame },
+              { id: 'canvas', label: 'Canvas', icon: Frame },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -205,7 +222,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onTabChange(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] lg:min-h-0 py-2 lg:py-1.5 px-0.5 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] lg:min-h-0 py-2 lg:py-1.5 px-1 rounded-md text-[10.5px] font-medium transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
                     : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
@@ -227,35 +244,115 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <section className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                  Background Source
+                  Background
                 </h2>
                 <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-[#71717A]">
                   {background.canvasWidth} × {background.canvasHeight}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
-                {(
-                  [
-                    { id: 'image', label: 'Photo' },
-                    { id: 'solid', label: 'Solid' },
-                    { id: 'gradient', label: 'Gradient' },
-                    { id: 'transparent', label: 'Transparent' },
-                  ] as Array<{ id: BackgroundMode; label: string }>
-                ).map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => onUpdateBackground({ mode: mode.id })}
-                    className={`py-2 lg:py-1.5 px-2 rounded text-xs font-medium transition-colors whitespace-nowrap ${
-                      background.mode === mode.id
-                        ? 'bg-[#7C3AED] text-white'
-                        : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#F4F4F5]'
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
+              {(() => {
+                const bgModes: Array<{ id: BackgroundMode; label: string }> = [
+                  { id: 'image', label: 'Photo' },
+                  { id: 'solid', label: 'Solid' },
+                  { id: 'gradient', label: 'Gradient' },
+                  { id: 'transparent', label: 'Transparent' },
+                ];
+                const activeMode =
+                  bgModes.find((m) => m.id === background.mode) ?? bgModes[0];
+                const renderModeThumb = (modeId: BackgroundMode) => {
+                  if (modeId === 'image') {
+                    return <ImageIcon className="w-3.5 h-3.5 text-violet-600 dark:text-[#A78BFA] shrink-0" />;
+                  }
+                  if (modeId === 'solid') {
+                    return (
+                      <span
+                        className="w-3.5 h-3.5 rounded-[3px] border border-black/15 dark:border-white/20 shrink-0"
+                        style={{ backgroundColor: background.solidColor }}
+                      />
+                    );
+                  }
+                  if (modeId === 'gradient') {
+                    return (
+                      <span
+                        className="w-3.5 h-3.5 rounded-[3px] border border-black/15 dark:border-white/20 shrink-0"
+                        style={{
+                          backgroundImage: `linear-gradient(135deg, ${background.gradient.stops[0]}, ${background.gradient.stops[1]})`,
+                        }}
+                      />
+                    );
+                  }
+                  return (
+                    <span
+                      className="w-3.5 h-3.5 rounded-[3px] border border-zinc-300 dark:border-[#3A3A44] shrink-0"
+                      style={{
+                        backgroundColor: 'var(--checker-a)',
+                        backgroundImage:
+                          'repeating-conic-gradient(var(--checker-b) 0% 25%, transparent 0% 50%)',
+                        backgroundSize: '6px 6px',
+                      }}
+                    />
+                  );
+                };
+
+                return (
+                  <div ref={bgMenuRef} className="relative">
+                    <button
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={bgMenuOpen}
+                      onClick={() => setBgMenuOpen((v) => !v)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[40px] rounded-lg bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] hover:border-zinc-300 dark:hover:border-[#3F3F46] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        {renderModeThumb(activeMode.id)}
+                        <span className="truncate">{activeMode.label}</span>
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-zinc-500 dark:text-[#A1A1AA] shrink-0 transition-transform ${
+                          bgMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {bgMenuOpen && (
+                      <div
+                        role="listbox"
+                        aria-label="Background mode"
+                        className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-lg bg-white dark:bg-[#1A1A1E] border border-zinc-200 dark:border-[#32323A] shadow-xl p-1 space-y-0.5"
+                      >
+                        {bgModes.map((mode) => {
+                          const isSelected = background.mode === mode.id;
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => {
+                                onUpdateBackground({ mode: mode.id });
+                                setBgMenuOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[38px] rounded-md text-xs font-medium transition-colors ${
+                                isSelected
+                                  ? 'bg-[#7C3AED]/12 dark:bg-[#8B5CF6]/18 text-zinc-900 dark:text-[#F4F4F5]'
+                                  : 'text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#27272D]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                {renderModeThumb(mode.id)}
+                                <span>{mode.label}</span>
+                              </span>
+                              {isSelected && (
+                                <Check className="w-3.5 h-3.5 text-violet-600 dark:text-[#A78BFA] shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </section>
 
             {/* Transparent Mode */}
@@ -418,7 +515,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 <div className="space-y-3 pt-2 border-t border-zinc-300 dark:border-[#3A3A44]">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-zinc-700 dark:text-[#D4D4D8]">
-                      Custom 2-Stop
+                      Custom
                     </span>
                     <div className="flex gap-1 bg-zinc-100 dark:bg-[#121214] p-0.5 rounded border border-zinc-200 dark:border-[#2A2A30]">
                       {(['linear', 'radial'] as const).map((gType) => (
@@ -512,7 +609,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <section className="space-y-2.5 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                  Artboard Aspect Ratio
+                  Aspect Ratio
                 </h3>
                 <Palette className="w-3.5 h-3.5 text-zinc-400 dark:text-[#71717A]" />
               </div>
@@ -549,7 +646,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       : 'bg-zinc-50 dark:bg-[#121214] border-zinc-200 dark:border-[#2A2A30] text-zinc-700 dark:text-[#D4D4D8] hover:border-zinc-300 dark:hover:border-[#3F3F46]'
                   }`}
                 >
-                  <span className="font-medium">Custom Size</span>
+                  <span className="font-medium">Custom</span>
                   <span className="font-mono tabular-nums text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
                     {background.canvasWidth} × {background.canvasHeight} px
                   </span>
@@ -630,7 +727,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <section className="space-y-3">
             <div className="space-y-0.5">
               <h2 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                Burmese Style Presets
+                Presets
               </h2>
               <p className="text-[11px] text-zinc-500 dark:text-[#71717A]">
                 Click a preset to style the active text layer or create a new one.
@@ -665,9 +762,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     >
                       {preset.sampleText}
                     </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-[#71717A] mt-0.5 truncate">
-                      {preset.subtitle}
-                    </div>
                   </button>
                 );
               })}
@@ -681,11 +775,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <section className="space-y-2.5">
               <div className="space-y-0.5">
                 <h2 className="text-xs font-semibold text-zinc-800 dark:text-[#E4E4E7]">
-                  Burmese Quote Marks
+                  Quote Marks
                 </h2>
-                <p className="text-[11px] text-zinc-500 dark:text-[#71717A]">
-                  Add literary quote marks individually or as a balanced pair.
-                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5">
@@ -1178,7 +1269,40 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </div>
         )}
 
-        {activeTab === 'grid' && (
+        {activeTab === 'canvas' && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
+              <button
+                type="button"
+                onClick={() => setCanvasSubTab('grid')}
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  canvasSubTab === 'grid'
+                    ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
+                }`}
+              >
+                <Grid3x3 className="w-3.5 h-3.5" />
+                <span>Grid</span>
+                {grid.enabled && <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCanvasSubTab('frame')}
+                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  canvasSubTab === 'frame'
+                    ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
+                    : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
+                }`}
+              >
+                <Frame className="w-3.5 h-3.5" />
+                <span>Frame</span>
+                {(border.enabled || watermark.enabled) && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
+                )}
+              </button>
+            </div>
+
+        {canvasSubTab === 'grid' && (
           <section className="space-y-5">
             {/* Master Grid On / Off */}
             <div
@@ -1191,9 +1315,6 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
               <div>
                 <div className="text-xs font-semibold text-zinc-900 dark:text-[#F4F4F5]">
                   Canvas Grid
-                </div>
-                <div className="text-[11px] text-zinc-500 dark:text-[#71717A] mt-0.5">
-                  Non-destructive guide · Never exported
                 </div>
               </div>
               <button
@@ -1226,39 +1347,32 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   {grid.columns} × {grid.rows}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { id: 'thirds', label: 'Rule of Thirds', cols: 3, rows: 3 },
-                    { id: '4x4', label: '4 × 4 Grid', cols: 4, rows: 4 },
-                    { id: '8x8', label: '8 × 8 Fine', cols: 8, rows: 8 },
-                    { id: 'custom', label: 'Custom', cols: grid.columns, rows: grid.rows },
-                  ] as Array<{ id: GridPreset; label: string; cols: number; rows: number }>
-                ).map((item) => {
-                  const active = grid.preset === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() =>
-                        onUpdateGrid({
-                          enabled: true,
-                          preset: item.id,
-                          columns: item.cols,
-                          rows: item.rows,
-                        })
-                      }
-                      className={`px-3 py-2 rounded-md border text-xs font-medium text-left transition-colors ${
-                        active
-                          ? 'bg-[#7C3AED]/12 dark:bg-[#8B5CF6]/18 border-[#7C3AED] text-violet-800 dark:text-[#DDD6FE]'
-                          : 'bg-zinc-50 dark:bg-[#121214] border-zinc-200 dark:border-[#2A2A30] text-zinc-700 dark:text-[#D4D4D8] hover:border-zinc-300 dark:hover:border-[#3F3F46]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <select
+                aria-label="Grid division preset"
+                value={grid.preset}
+                onChange={(e) => {
+                  const preset = e.target.value as GridPreset;
+                  const presetMap: Record<GridPreset, { cols: number; rows: number }> = {
+                    thirds: { cols: 3, rows: 3 },
+                    '4x4': { cols: 4, rows: 4 },
+                    '8x8': { cols: 8, rows: 8 },
+                    custom: { cols: grid.columns, rows: grid.rows },
+                  };
+                  const dims = presetMap[preset];
+                  onUpdateGrid({
+                    enabled: true,
+                    preset,
+                    columns: dims.cols,
+                    rows: dims.rows,
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] hover:border-zinc-300 dark:hover:border-[#3F3F46] text-xs font-medium text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer transition-colors"
+              >
+                <option value="thirds">Rule of Thirds (3 × 3)</option>
+                <option value="4x4">4 × 4 Grid</option>
+                <option value="8x8">8 × 8 Fine</option>
+                <option value="custom">Custom ({grid.columns} × {grid.rows})</option>
+              </select>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1">
@@ -1429,10 +1543,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           </section>
         )}
 
-        {activeTab === 'frame' && (
-          <div className="space-y-6">
+        {canvasSubTab === 'frame' && (
+          <div className="space-y-4">
             {/* Canvas Border Controls */}
-            <section className="space-y-4">
+            <section className="space-y-3">
               <div
                 className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
                   border.enabled
@@ -1440,14 +1554,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     : 'bg-zinc-50 dark:bg-[#121214] border-zinc-200 dark:border-[#2A2A30]'
                 }`}
               >
-                <div>
-                  <div className="text-xs font-semibold text-zinc-900 dark:text-[#F4F4F5]">
-                    Canvas Border
-                  </div>
-                  <div className="text-[11px] text-zinc-500 dark:text-[#71717A] mt-0.5">
-                    Frame inset · Exported on canvas
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setBorderOpen((v) => !v)}
+                  className="flex items-center gap-1.5 text-left min-w-0 flex-1"
+                >
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      borderOpen ? '' : '-rotate-90'
+                    }`}
+                  />
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-[#F4F4F5]">
+                    Border
+                  </span>
+                </button>
                 <button
                   type="button"
                   role="switch"
@@ -1468,7 +1588,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </button>
               </div>
 
-              <div className="space-y-3">
+              {borderOpen && (
+                <div className="space-y-3">
                 <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
                   {(
                     [
@@ -1519,24 +1640,31 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-600 dark:text-[#A1A1AA]">Thickness</span>
-                    <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                      {border.thickness} px
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={24}
-                    step={1}
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="border-thickness-select"
+                    className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                  >
+                    Thickness
+                  </label>
+                  <select
+                    id="border-thickness-select"
                     value={border.thickness}
                     onChange={(e) =>
                       onUpdateBorder({ enabled: true, thickness: Number(e.target.value) })
                     }
-                    className="w-full studio-slider"
-                  />
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                  >
+                    {Array.from(
+                      new Set([1, 2, 3, 4, 6, 8, 12, 16, 20, 24, border.thickness])
+                    )
+                      .sort((a, b) => a - b)
+                      .map((val) => (
+                        <option key={val} value={val}>
+                          {val} px
+                        </option>
+                      ))}
+                  </select>
                 </div>
 
                 <div className="space-y-1">
@@ -1581,30 +1709,50 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   </div>
                 )}
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-600 dark:text-[#A1A1AA]">Opacity</span>
-                    <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                      {Math.round(border.opacity * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={border.opacity}
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="border-opacity-select"
+                    className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                  >
+                    Opacity
+                  </label>
+                  <select
+                    id="border-opacity-select"
+                    value={Math.round(border.opacity * 100)}
                     onChange={(e) =>
-                      onUpdateBorder({ enabled: true, opacity: Number(e.target.value) })
+                      onUpdateBorder({ enabled: true, opacity: Number(e.target.value) / 100 })
                     }
-                    className="w-full studio-slider"
-                  />
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                  >
+                    {Array.from(
+                      new Set([
+                        10,
+                        20,
+                        30,
+                        40,
+                        50,
+                        60,
+                        70,
+                        80,
+                        90,
+                        100,
+                        Math.round(border.opacity * 100),
+                      ])
+                    )
+                      .sort((a, b) => a - b)
+                      .map((pct) => (
+                        <option key={pct} value={pct}>
+                          {pct}%
+                        </option>
+                      ))}
+                  </select>
                 </div>
               </div>
+              )}
             </section>
 
             {/* Watermark Stamp Controls */}
-            <section className="space-y-4 pt-5 border-t border-zinc-300 dark:border-[#3A3A44]">
+            <section className="space-y-3 pt-4 border-t border-zinc-300 dark:border-[#3A3A44]">
               <div
                 className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
                   watermark.enabled
@@ -1612,14 +1760,20 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                     : 'bg-zinc-50 dark:bg-[#121214] border-zinc-200 dark:border-[#2A2A30]'
                 }`}
               >
-                <div>
-                  <div className="text-xs font-semibold text-zinc-900 dark:text-[#F4F4F5]">
-                    Watermark Stamp
-                  </div>
-                  <div className="text-[11px] text-zinc-500 dark:text-[#71717A] mt-0.5">
-                    Signature or handle · Exported on canvas
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setWatermarkOpen((v) => !v)}
+                  className="flex items-center gap-1.5 text-left min-w-0 flex-1"
+                >
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-zinc-500 dark:text-[#A1A1AA] transition-transform shrink-0 ${
+                      watermarkOpen ? '' : '-rotate-90'
+                    }`}
+                  />
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-[#F4F4F5]">
+                    Watermark
+                  </span>
+                </button>
                 <button
                   type="button"
                   role="switch"
@@ -1640,6 +1794,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 </button>
               </div>
 
+              {watermarkOpen && (
               <div className="space-y-3">
                 {/* Text vs Logo Image Switch */}
                 <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30]">
@@ -1832,11 +1987,35 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       }
                       className="w-full px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED]"
                     >
-                      {fonts.map((font) => (
-                        <option key={font.id} value={font.id}>
-                          {font.name}
-                        </option>
-                      ))}
+                      {fonts.some((f) => f.source === 'custom') && (
+                        <optgroup label="Custom Fonts">
+                          {fonts
+                            .filter((f) => f.source === 'custom')
+                            .map((font) => (
+                              <option key={font.id} value={font.id}>
+                                {font.name}
+                              </option>
+                            ))}
+                        </optgroup>
+                      )}
+                      <optgroup label="Myanmar Fonts">
+                        {fonts
+                          .filter((f) => f.source === 'github')
+                          .map((font) => (
+                            <option key={font.id} value={font.id}>
+                              {font.name}
+                            </option>
+                          ))}
+                      </optgroup>
+                      <optgroup label="English Fonts">
+                        {fonts
+                          .filter((f) => f.script === 'english')
+                          .map((font) => (
+                            <option key={font.id} value={font.id}>
+                              {font.name}
+                            </option>
+                          ))}
+                      </optgroup>
                     </select>
                   </div>
                 )}
@@ -1875,24 +2054,45 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 )}
 
                 {watermark.mode === 'text' ? (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">Font Size</span>
-                      <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                        {watermark.fontSize} px
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={14}
-                      max={48}
-                      step={1}
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="watermark-font-size-select"
+                      className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                    >
+                      Font Size
+                    </label>
+                    <select
+                      id="watermark-font-size-select"
                       value={watermark.fontSize}
                       onChange={(e) =>
                         onUpdateWatermark({ enabled: true, fontSize: Number(e.target.value) })
                       }
-                      className="w-full studio-slider"
-                    />
+                      className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                    >
+                      {Array.from(
+                        new Set([
+                          14,
+                          16,
+                          18,
+                          20,
+                          22,
+                          24,
+                          28,
+                          32,
+                          36,
+                          40,
+                          44,
+                          48,
+                          watermark.fontSize,
+                        ])
+                      )
+                        .sort((a, b) => a - b)
+                        .map((size) => (
+                          <option key={size} value={size}>
+                            {size} px
+                          </option>
+                        ))}
+                    </select>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -1936,27 +2136,49 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-600 dark:text-[#A1A1AA]">Opacity</span>
-                    <span className="font-mono tabular-nums text-zinc-900 dark:text-[#E4E4E7]">
-                      {Math.round(watermark.opacity * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.15}
-                    max={1}
-                    step={0.05}
-                    value={watermark.opacity}
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="watermark-opacity-select"
+                    className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                  >
+                    Opacity
+                  </label>
+                  <select
+                    id="watermark-opacity-select"
+                    value={Math.round(watermark.opacity * 100)}
                     onChange={(e) =>
-                      onUpdateWatermark({ enabled: true, opacity: Number(e.target.value) })
+                      onUpdateWatermark({ enabled: true, opacity: Number(e.target.value) / 100 })
                     }
-                    className="w-full studio-slider"
-                  />
+                    className="px-2.5 py-1.5 rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] text-xs font-mono tabular-nums text-zinc-900 dark:text-[#F4F4F5] focus:outline-none focus:border-[#7C3AED] cursor-pointer"
+                  >
+                    {Array.from(
+                      new Set([
+                        15,
+                        20,
+                        30,
+                        40,
+                        50,
+                        60,
+                        70,
+                        80,
+                        90,
+                        100,
+                        Math.round(watermark.opacity * 100),
+                      ])
+                    )
+                      .sort((a, b) => a - b)
+                      .map((pct) => (
+                        <option key={pct} value={pct}>
+                          {pct}%
+                        </option>
+                      ))}
+                  </select>
                 </div>
               </div>
+              )}
             </section>
+          </div>
+        )}
           </div>
         )}
       </div>

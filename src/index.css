@@ -123,3 +123,17 @@ input[type='range'].studio-slider::-moz-range-thumb {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+textarea::selection,
+input[type='text']::selection,
+input[type='number']::selection {
+  background-color: rgba(124, 58, 237, 0.35);
+  color: #18181b;
+}
+
+.dark textarea::selection,
+.dark input[type='text']::selection,
+.dark input[type='number']::selection {
+  background-color: rgba(139, 92, 246, 0.5);
+  color: #ffffff;
+}

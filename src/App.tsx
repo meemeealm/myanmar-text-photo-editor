@@ -31,6 +31,7 @@ import { useHistory } from './hooks/useHistory';
 import {
   ensureFontLoaded,
   fetchGitHubMyanmarFonts,
+  getEnglishFonts,
   getFallbackFonts,
   registerCustomFontFile,
 } from './services/fontService';
@@ -186,7 +187,10 @@ export default function App() {
     }
   }, [theme]);
 
-  const [fonts, setFonts] = useState<FontItem[]>(() => getFallbackFonts());
+  const [fonts, setFonts] = useState<FontItem[]>(() => [
+    ...getFallbackFonts(),
+    ...getEnglishFonts(),
+  ]);
   const [catalogSource, setCatalogSource] = useState<
     'loading' | 'github-live' | 'github-cache' | 'fallback'
   >('loading');
@@ -214,7 +218,7 @@ export default function App() {
       if (!active) return;
       setFonts((prev) => {
         const customFonts = prev.filter((f) => f.source === 'custom');
-        return [...customFonts, ...result.fonts];
+        return [...customFonts, ...result.fonts, ...getEnglishFonts()];
       });
       setCatalogSource(result.source);
     });
@@ -229,6 +233,12 @@ export default function App() {
       const f = fonts.find((item) => item.id === layer.fontId);
       if (f) {
         ensureFontLoaded(f);
+      }
+      if (layer.englishFontId) {
+        const ef = fonts.find((item) => item.id === layer.englishFontId);
+        if (ef) {
+          ensureFontLoaded(ef);
+        }
       }
     });
     if (state.watermark.enabled && state.watermark.mode === 'text') {
@@ -990,11 +1000,14 @@ export default function App() {
   );
 
   const handleUploadCustomFont = useCallback(
-    async (file: File) => {
+    async (file: File, target: 'myanmar' | 'english' = 'myanmar') => {
       const newFont = await registerCustomFontFile(file);
       setFonts((prev) => [newFont, ...prev]);
       if (state.selectedLayerId) {
-        handleUpdateLayer(state.selectedLayerId, { fontId: newFont.id });
+        handleUpdateLayer(
+          state.selectedLayerId,
+          target === 'english' ? { englishFontId: newFont.id } : { fontId: newFont.id }
+        );
       }
     },
     [state.selectedLayerId, handleUpdateLayer]

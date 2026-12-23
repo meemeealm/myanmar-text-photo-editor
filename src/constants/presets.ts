@@ -1,6 +1,7 @@
 import type { AspectRatioPreset, GradientConfig, TextLayer, TypographyPreset } from '../types/editor';
 
 export const BURMESE_FONT_SAMPLE = 'မင်္ဂလာပါ — မြန်မာယူနီကုဒ် စာလုံးအလှများ';
+export const ENGLISH_FONT_SAMPLE = 'Typography — Art in every letter';
 
 export const ASPECT_RATIO_PRESETS: Array<{
   id: AspectRatioPreset;

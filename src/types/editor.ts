@@ -1,4 +1,4 @@
-export type FontSource = 'github' | 'custom';
+export type FontSource = 'github' | 'google' | 'custom';
 
 export interface FontItem {
   id: string;
@@ -7,7 +7,9 @@ export interface FontItem {
   path: string;
   url: string;
   source: FontSource;
-  category?: 'sans' | 'serif' | 'display' | 'handwriting' | 'classic';
+  script?: 'myanmar' | 'english';
+  category?: 'sans' | 'serif' | 'display' | 'handwriting' | 'mono' | 'classic';
+  weights?: string[];
 }
 
 export type BackgroundMode = 'image' | 'solid' | 'gradient' | 'transparent';
@@ -56,6 +58,7 @@ export interface TextLayer {
   width: number;
   rotation: number;
   fontId: string;
+  englishFontId?: string | null;
   fontSize: number;
   fontWeight: 'normal' | 'bold';
   fontStyle: 'normal' | 'italic';

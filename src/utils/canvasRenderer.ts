@@ -1,4 +1,8 @@
-import { ensureFontLoaded } from '../services/fontService';
+import {
+  buildLayerFontFamily,
+  ensureFontLoaded,
+  resolveLayerFonts,
+} from '../services/fontService';
 import type {
   BackgroundConfig,
   BorderConfig,
@@ -182,10 +186,7 @@ function renderSingleTextLayer(
   layer: TextLayer,
   fonts: FontItem[]
 ) {
-  const font = fonts.find((f) => f.id === layer.fontId);
-  const fontFamily = font
-    ? `"${font.family}", "Noto Sans Myanmar", sans-serif`
-    : '"Noto Sans Myanmar", sans-serif';
+  const fontFamily = buildLayerFontFamily(layer, fonts);
 
   targetCtx.save();
   targetCtx.translate(layer.x, layer.y);
@@ -688,10 +689,14 @@ export async function renderCompositionToBlob(
 ): Promise<Blob> {
   // 1. Ensure all active layer fonts (plus watermark font) are loaded and document.fonts is ready
   const visibleLayers = layers.filter((l) => l.visible);
-  const fontPromises = visibleLayers.map((layer) => {
-    const font = fonts.find((f) => f.id === layer.fontId);
-    return font ? ensureFontLoaded(font) : Promise.resolve(true);
-  });
+  const fontPromises: Promise<boolean>[] = [];
+  for (const layer of visibleLayers) {
+    const { myanmarFont, englishFont } = resolveLayerFonts(layer, fonts);
+    if (myanmarFont) fontPromises.push(ensureFontLoaded(myanmarFont));
+    if (englishFont && englishFont.id !== myanmarFont?.id) {
+      fontPromises.push(ensureFontLoaded(englishFont));
+    }
+  }
   if (watermark?.enabled && watermark.mode === 'text') {
     const wmFont = fonts.find((f) => f.id === watermark.fontId);
     if (wmFont) fontPromises.push(ensureFontLoaded(wmFont));

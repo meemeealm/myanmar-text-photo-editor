@@ -10,6 +10,7 @@ import type {
   SelectionItemRef,
   TextLayer,
 } from '../types/editor';
+import { buildLayerFontFamily } from '../services/fontService';
 import { hexToRgba, isLightHex } from '../utils/canvasRenderer';
 import { computeCurvedArcGeometry } from '../utils/curvedText';
 import { buildShapePaths, getShapeCatalogItem } from '../utils/shapeRenderer';
@@ -1484,10 +1485,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             const isInSelection = selectedKeySet.has(`text:${layer.id}`);
             const isSingleSelected = !isMultiSelected && selectedLayerId === layer.id;
             const isEditing = editingLayerId === layer.id;
-            const font = fonts.find((f) => f.id === layer.fontId);
-            const fontFamily = font
-              ? `"${font.family}", "Noto Sans Myanmar", sans-serif`
-              : '"Noto Sans Myanmar", sans-serif';
+            const fontFamily = buildLayerFontFamily(layer, fonts);
 
             const textStyle: React.CSSProperties = {
               fontFamily,
@@ -1642,7 +1640,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           }
                         }}
                         rows={Math.max(1, (layer.text || '').split('\n').length)}
-                        className="w-full bg-transparent outline-none resize-none overflow-hidden"
+                        className="w-full bg-transparent outline-none resize-none overflow-hidden selection:bg-[#7C3AED]/50 selection:text-white"
                         style={{
                           ...textStyle,
                           color:
