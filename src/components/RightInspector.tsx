@@ -148,6 +148,10 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   const [alignTarget, setAlignTarget] = useState<'selection' | 'canvas'>('selection');
   const [uniformGapPx, setUniformGapPx] = useState<number>(24);
   const [inspectorTab, setInspectorTab] = useState<'type' | 'color' | 'effects'>('type');
+  const [tabPulse, setTabPulse] = useState<{
+    id: 'type' | 'color' | 'effects';
+    nonce: number;
+  } | null>(null);
   const [collapsedEffects, setCollapsedEffects] = useState<Record<string, boolean>>({});
 
   const toggleEffectPanel = (key: string) => {
@@ -1216,20 +1220,36 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             ] as const
           ).map((tab) => {
             const active = inspectorTab === tab.id;
+            const pulsing = tabPulse?.id === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => setInspectorTab(tab.id)}
-                className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                onClick={() => {
+                  setTabPulse({ id: tab.id, nonce: Date.now() + Math.random() });
+                  setInspectorTab(tab.id);
+                }}
+                className={`relative overflow-hidden flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   active
                     ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
                     : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
                 }`}
               >
-                <span>{tab.label}</span>
-                {tab.dot && <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />}
+                {pulsing && (
+                  <span
+                    key={tabPulse.nonce}
+                    aria-hidden="true"
+                    onAnimationEnd={() =>
+                      setTabPulse((cur) => (cur?.nonce === tabPulse.nonce ? null : cur))
+                    }
+                    className="tab-gradient-burst pointer-events-none absolute inset-0 rounded-md"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+                {tab.dot && (
+                  <span className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
+                )}
               </button>
             );
           })}

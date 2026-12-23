@@ -200,6 +200,10 @@ export default function App() {
 
   const [leftTab, setLeftTab] = useState<LeftTab>('background');
   const [mobilePane, setMobilePane] = useState<MobilePane>('canvas');
+  const [mobileTabPulse, setMobileTabPulse] = useState<{
+    id: MobilePane;
+    nonce: number;
+  } | null>(null);
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [copiedItem, setCopiedItem] = useState<CopiedBundle | null>(null);
@@ -1885,39 +1889,78 @@ export default function App() {
       >
         <button
           type="button"
-          onClick={() => setMobilePane('left')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+          onClick={() => {
+            setMobileTabPulse({ id: 'left', nonce: Date.now() + Math.random() });
+            setMobilePane('left');
+          }}
+          className={`relative overflow-hidden flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
             mobilePane === 'left'
               ? 'text-violet-700 dark:text-[#A78BFA] bg-violet-500/[0.06] dark:bg-[#8B5CF6]/[0.1]'
               : 'text-zinc-500 dark:text-[#A1A1AA]'
           }`}
         >
-          <Layers className="w-[18px] h-[18px]" />
-          <span>Tools</span>
+          {mobileTabPulse?.id === 'left' && (
+            <span
+              key={mobileTabPulse.nonce}
+              aria-hidden="true"
+              onAnimationEnd={() =>
+                setMobileTabPulse((cur) => (cur?.nonce === mobileTabPulse.nonce ? null : cur))
+              }
+              className="tab-gradient-burst pointer-events-none absolute inset-0"
+            />
+          )}
+          <Layers className="relative z-10 w-[18px] h-[18px]" />
+          <span className="relative z-10">Tools</span>
         </button>
         <button
           type="button"
-          onClick={() => setMobilePane('canvas')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+          onClick={() => {
+            setMobileTabPulse({ id: 'canvas', nonce: Date.now() + Math.random() });
+            setMobilePane('canvas');
+          }}
+          className={`relative overflow-hidden flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
             mobilePane === 'canvas'
               ? 'text-violet-700 dark:text-[#A78BFA] bg-violet-500/[0.06] dark:bg-[#8B5CF6]/[0.1]'
               : 'text-zinc-500 dark:text-[#A1A1AA]'
           }`}
         >
-          <ImageIcon className="w-[18px] h-[18px]" />
-          <span>Canvas</span>
+          {mobileTabPulse?.id === 'canvas' && (
+            <span
+              key={mobileTabPulse.nonce}
+              aria-hidden="true"
+              onAnimationEnd={() =>
+                setMobileTabPulse((cur) => (cur?.nonce === mobileTabPulse.nonce ? null : cur))
+              }
+              className="tab-gradient-burst pointer-events-none absolute inset-0"
+            />
+          )}
+          <ImageIcon className="relative z-10 w-[18px] h-[18px]" />
+          <span className="relative z-10">Canvas</span>
         </button>
         <button
           type="button"
-          onClick={() => setMobilePane('right')}
-          className={`flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+          onClick={() => {
+            setMobileTabPulse({ id: 'right', nonce: Date.now() + Math.random() });
+            setMobilePane('right');
+          }}
+          className={`relative overflow-hidden flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
             mobilePane === 'right'
               ? 'text-violet-700 dark:text-[#A78BFA] bg-violet-500/[0.06] dark:bg-[#8B5CF6]/[0.1]'
               : 'text-zinc-500 dark:text-[#A1A1AA]'
           }`}
         >
-          <SlidersHorizontal className="w-[18px] h-[18px]" />
-          <span>
+          {mobileTabPulse?.id === 'right' && (
+            <span
+              key={mobileTabPulse.nonce}
+              aria-hidden="true"
+              onAnimationEnd={() =>
+                setMobileTabPulse((cur) => (cur?.nonce === mobileTabPulse.nonce ? null : cur))
+              }
+              className="tab-gradient-burst pointer-events-none absolute inset-0"
+            />
+          )}
+          <SlidersHorizontal className="relative z-10 w-[18px] h-[18px]" />
+          <span className="relative z-10">
             {state.selectedItems.length >= 2
               ? `Style (${state.selectedItems.length})`
               : 'Style'}

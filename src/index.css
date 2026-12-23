@@ -137,3 +137,53 @@ input[type='number']::selection {
   background-color: rgba(139, 92, 246, 0.5);
   color: #ffffff;
 }
+
+@keyframes tabGradientPulse {
+  0% {
+    opacity: 0;
+    background-position: 0% 50%;
+    transform: scale(0.95);
+  }
+  18% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  58% {
+    opacity: 0.5;
+    background-position: 100% 50%;
+  }
+  100% {
+    opacity: 0;
+    background-position: 130% 50%;
+    transform: scale(1);
+  }
+}
+
+.tab-gradient-burst {
+  background: linear-gradient(
+    120deg,
+    rgba(124, 58, 237, 0.34),
+    rgba(168, 85, 247, 0.44),
+    rgba(192, 132, 252, 0.32),
+    rgba(99, 102, 241, 0.34)
+  );
+  background-size: 220% 220%;
+  animation: tabGradientPulse 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dark .tab-gradient-burst {
+  background: linear-gradient(
+    120deg,
+    rgba(124, 58, 237, 0.5),
+    rgba(168, 85, 247, 0.58),
+    rgba(192, 132, 252, 0.38),
+    rgba(99, 102, 241, 0.48)
+  );
+  background-size: 220% 220%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-gradient-burst {
+    animation-duration: 200ms;
+  }
+}

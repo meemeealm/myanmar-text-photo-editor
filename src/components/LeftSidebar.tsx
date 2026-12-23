@@ -143,6 +143,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [watermarkOpen, setWatermarkOpen] = useState(true);
   const [bgMenuOpen, setBgMenuOpen] = useState(false);
   const bgMenuRef = useRef<HTMLDivElement>(null);
+  const [tabPulse, setTabPulse] = useState<{ id: LeftTab; nonce: number } | null>(null);
 
   useEffect(() => {
     if (!bgMenuOpen) return;
@@ -217,19 +218,33 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           ).map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
+            const pulsing = tabPulse?.id === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => onTabChange(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] lg:min-h-0 py-2 lg:py-1.5 px-1 rounded-md text-[10.5px] font-medium transition-colors whitespace-nowrap ${
+                onClick={() => {
+                  setTabPulse({ id: tab.id, nonce: Date.now() + Math.random() });
+                  onTabChange(tab.id);
+                }}
+                className={`relative overflow-hidden flex flex-col items-center justify-center gap-0.5 min-h-[44px] lg:min-h-0 py-2 lg:py-1.5 px-1 rounded-md text-[10.5px] font-medium transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-white dark:bg-[#2A2A30] text-zinc-900 dark:text-[#F4F4F5] shadow-sm'
                     : 'text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-900 dark:hover:text-[#E4E4E7]'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{tab.label}</span>
+                {pulsing && (
+                  <span
+                    key={tabPulse.nonce}
+                    aria-hidden="true"
+                    onAnimationEnd={() =>
+                      setTabPulse((cur) => (cur?.nonce === tabPulse.nonce ? null : cur))
+                    }
+                    className="tab-gradient-burst pointer-events-none absolute inset-0 rounded-md"
+                  />
+                )}
+                <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
