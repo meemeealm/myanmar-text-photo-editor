@@ -210,6 +210,7 @@ export default function App() {
   const [justCopied, setJustCopied] = useState(false);
   const pasteCountRef = useRef(0);
   const copyTimerRef = useRef<number | null>(null);
+  const internalClipboardActiveRef = useRef(false);
 
   const [fitZoom, setFitZoom] = useState(0.55);
   const [manualZoom, setManualZoom] = useState<number | null>(null);
@@ -699,6 +700,7 @@ export default function App() {
     }
 
     if (copiedLayers.length === 0 && copiedShapes.length === 0) return;
+    internalClipboardActiveRef.current = true;
     setCopiedItem({ layers: copiedLayers, shapes: copiedShapes });
     triggerCopiedFlash();
   }, [
@@ -751,6 +753,78 @@ export default function App() {
       );
     });
   }, [copiedItem, setState]);
+
+  const handlePasteExternalText = useCallback(
+    (rawText: string) => {
+      const cleaned = rawText.replace(/\r\n?/g, '\n');
+      if (!cleaned.trim()) return;
+      setState((prev) => {
+        const offset = (prev.layers.length % 4) * 32;
+        const newLayer = createDefaultLayer({
+          text: cleaned,
+          x: Math.round(prev.background.canvasWidth / 2),
+          y: Math.round(prev.background.canvasHeight / 2 + offset),
+          width: Math.round(prev.background.canvasWidth * 0.72),
+        });
+        return {
+          ...prev,
+          layers: [...prev.layers, newLayer],
+          selectedLayerId: newLayer.id,
+          selectedDecorationId: null,
+          selectedItems: [{ kind: 'text', id: newLayer.id }],
+        };
+      });
+      setEditingLayerId(null);
+      showCanvasOnMobile();
+    },
+    [setState, showCanvasOnMobile]
+  );
+
+  // Reset internal-copy priority when switching apps/tabs or copying plain text on the page
+  useEffect(() => {
+    const clearInternalClipboardFlag = () => {
+      internalClipboardActiveRef.current = false;
+    };
+    window.addEventListener('blur', clearInternalClipboardFlag);
+    window.addEventListener('copy', clearInternalClipboardFlag);
+    return () => {
+      window.removeEventListener('blur', clearInternalClipboardFlag);
+      window.removeEventListener('copy', clearInternalClipboardFlag);
+    };
+  }, []);
+
+  // Support pasting plain text from external sources directly onto the canvas (Ctrl+V / Edit -> Paste)
+  useEffect(() => {
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (text.trim().length > 0 && !internalClipboardActiveRef.current) {
+        e.preventDefault();
+        handlePasteExternalText(text);
+        return;
+      }
+
+      if (
+        internalClipboardActiveRef.current &&
+        copiedItem &&
+        (copiedItem.layers.length > 0 || copiedItem.shapes.length > 0)
+      ) {
+        e.preventDefault();
+        handlePasteCopied();
+      }
+    };
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [copiedItem, handlePasteCopied, handlePasteExternalText]);
 
   const handleDuplicateSelected = useCallback(() => {
     if (state.selectedItems.length >= 2) {
@@ -1322,7 +1396,11 @@ export default function App() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v') {
         if (isTyping) return;
-        if (copiedItem && (copiedItem.layers.length > 0 || copiedItem.shapes.length > 0)) {
+        if (
+          internalClipboardActiveRef.current &&
+          copiedItem &&
+          (copiedItem.layers.length > 0 || copiedItem.shapes.length > 0)
+        ) {
           e.preventDefault();
           handlePasteCopied();
         }

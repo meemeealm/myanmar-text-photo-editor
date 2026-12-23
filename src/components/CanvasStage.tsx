@@ -1657,7 +1657,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             }
                           }}
                           rows={1}
-                          className="col-start-1 row-start-1 w-full h-full min-w-0 bg-transparent outline-none resize-none overflow-hidden selection:bg-[#7C3AED]/50 selection:text-white"
+                          className="col-start-1 row-start-1 w-full h-full min-w-0 bg-transparent outline-none resize-none overflow-hidden select-text selection:bg-[#7C3AED]/50 selection:text-white"
                           style={{
                             ...textStyle,
                             overflowWrap: 'break-word',
