@@ -145,6 +145,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   onUploadCustomFont,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastSelectionRef = useRef<{ layerId: string; start: number; end: number } | null>(null);
   const [alignTarget, setAlignTarget] = useState<'selection' | 'canvas'>('selection');
   const [uniformGapPx, setUniformGapPx] = useState<number>(24);
   const [inspectorTab, setInspectorTab] = useState<'type' | 'color' | 'effects'>('type');
@@ -1171,24 +1172,85 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     onUpdateLayer(layer.id, patch, { record: true, coalesceKey });
   };
 
-  const insertBurmeseMark = (mark: string) => {
-    const el = textareaRef.current;
-    if (!el) {
-      update({ text: `${layer.text}${mark}` });
-      return;
+  const getActiveTextTarget = (): HTMLTextAreaElement | null => {
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLTextAreaElement &&
+      activeEl !== textareaRef.current &&
+      activeEl.dataset.layerId === layer.id
+    ) {
+      return activeEl;
     }
-    const start = el.selectionStart ?? layer.text.length;
-    const end = el.selectionEnd ?? layer.text.length;
+    if (activeEl === textareaRef.current && textareaRef.current !== null) {
+      return textareaRef.current;
+    }
+    return null;
+  };
+
+  const insertBurmeseMark = (mark: string) => {
+    const target = getActiveTextTarget();
+    let start: number;
+    let end: number;
+
+    if (target) {
+      start = target.selectionStart ?? layer.text.length;
+      end = target.selectionEnd ?? layer.text.length;
+    } else if (lastSelectionRef.current && lastSelectionRef.current.layerId === layer.id) {
+      start = Math.min(lastSelectionRef.current.start, layer.text.length);
+      end = Math.min(lastSelectionRef.current.end, layer.text.length);
+    } else {
+      start = layer.text.length;
+      end = layer.text.length;
+    }
+
     const nextText = layer.text.slice(0, start) + mark + layer.text.slice(end);
+    const nextPos = start + mark.length;
     update({ text: nextText });
-    requestAnimationFrame(() => {
-      el.focus();
-      const pos = start + mark.length;
-      el.setSelectionRange(pos, pos);
-    });
+
+    const focusTarget = target ?? textareaRef.current;
+    if (focusTarget === textareaRef.current) {
+      lastSelectionRef.current = { layerId: layer.id, start: nextPos, end: nextPos };
+    }
+    if (focusTarget) {
+      requestAnimationFrame(() => {
+        focusTarget.focus();
+        focusTarget.setSelectionRange(nextPos, nextPos);
+      });
+    }
   };
 
   const wrapBurmeseQuotes = (openMark: string, closeMark: string) => {
+    const target = getActiveTextTarget();
+    const selStart = target
+      ? target.selectionStart ?? 0
+      : lastSelectionRef.current?.layerId === layer.id
+      ? Math.min(lastSelectionRef.current.start, layer.text.length)
+      : 0;
+    const selEnd = target
+      ? target.selectionEnd ?? 0
+      : lastSelectionRef.current?.layerId === layer.id
+      ? Math.min(lastSelectionRef.current.end, layer.text.length)
+      : 0;
+
+    if (selEnd > selStart) {
+      const selected = layer.text.slice(selStart, selEnd);
+      const wrapped = `${openMark}${selected}${closeMark}`;
+      const nextText = layer.text.slice(0, selStart) + wrapped + layer.text.slice(selEnd);
+      const nextPos = selStart + wrapped.length;
+      update({ text: nextText });
+      const focusTarget = target ?? textareaRef.current;
+      if (focusTarget === textareaRef.current) {
+        lastSelectionRef.current = { layerId: layer.id, start: selStart, end: nextPos };
+      }
+      if (focusTarget) {
+        requestAnimationFrame(() => {
+          focusTarget.focus();
+          focusTarget.setSelectionRange(selStart, nextPos);
+        });
+      }
+      return;
+    }
+
     const trimmed = layer.text.trim();
     if (trimmed.startsWith(openMark) && trimmed.endsWith(closeMark)) {
       const unwrapped = trimmed.slice(openMark.length, trimmed.length - closeMark.length).trim();
@@ -1295,7 +1357,39 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
             spellCheck={false}
             rows={3}
             value={layer.text}
-            onChange={(e) => update({ text: e.target.value }, `text-${layer.id}`)}
+            onChange={(e) => {
+              const el = e.currentTarget;
+              lastSelectionRef.current = {
+                layerId: layer.id,
+                start: el.selectionStart ?? e.target.value.length,
+                end: el.selectionEnd ?? e.target.value.length,
+              };
+              update({ text: e.target.value }, `text-${layer.id}`);
+            }}
+            onSelect={(e) => {
+              const el = e.currentTarget;
+              lastSelectionRef.current = {
+                layerId: layer.id,
+                start: el.selectionStart ?? el.value.length,
+                end: el.selectionEnd ?? el.value.length,
+              };
+            }}
+            onKeyUp={(e) => {
+              const el = e.currentTarget;
+              lastSelectionRef.current = {
+                layerId: layer.id,
+                start: el.selectionStart ?? el.value.length,
+                end: el.selectionEnd ?? el.value.length,
+              };
+            }}
+            onMouseUp={(e) => {
+              const el = e.currentTarget;
+              lastSelectionRef.current = {
+                layerId: layer.id,
+                start: el.selectionStart ?? el.value.length,
+                end: el.selectionEnd ?? el.value.length,
+              };
+            }}
             placeholder="မြန်မာယူနီကုဒ် စာသားရိုက်ထည့်ပါ..."
             className="w-full rounded-md bg-zinc-50 dark:bg-[#121214] border border-zinc-200 dark:border-[#2A2A30] focus:border-[#7C3AED] focus:outline-none p-2.5 text-sm text-zinc-900 dark:text-[#F4F4F5] leading-[1.7] resize-y"
           />

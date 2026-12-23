@@ -1069,7 +1069,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             e.stopPropagation();
             startMarquee(e);
           }}
-          className="relative origin-top-left overflow-hidden"
+          className={`relative origin-top-left ${
+            editingLayerId ? 'overflow-visible' : 'overflow-hidden'
+          }`}
           style={{
             width: background.canvasWidth,
             height: background.canvasHeight,
@@ -1623,30 +1625,48 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     }
                   >
                     {isEditing ? (
-                      <textarea
-                        autoFocus
-                        dir="auto"
-                        lang="my"
-                        spellCheck={false}
-                        value={layer.text}
-                        onChange={(e) =>
-                          onUpdateLayer(layer.id, { text: e.target.value }, { record: true })
-                        }
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onBlur={() => onSetEditingLayerId(null)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') {
-                            onSetEditingLayerId(null);
+                      <div className="grid w-full min-w-0">
+                        <div
+                          aria-hidden="true"
+                          dir="auto"
+                          lang="my"
+                          className="col-start-1 row-start-1 invisible pointer-events-none select-none whitespace-pre-wrap min-w-0"
+                          style={{
+                            ...textStyle,
+                            overflowWrap: 'break-word',
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {`${layer.text || ''}\u200b`}
+                        </div>
+                        <textarea
+                          autoFocus
+                          data-layer-id={layer.id}
+                          dir="auto"
+                          lang="my"
+                          spellCheck={false}
+                          value={layer.text}
+                          onChange={(e) =>
+                            onUpdateLayer(layer.id, { text: e.target.value }, { record: true })
                           }
-                        }}
-                        rows={Math.max(1, (layer.text || '').split('\n').length)}
-                        className="w-full bg-transparent outline-none resize-none overflow-hidden selection:bg-[#7C3AED]/50 selection:text-white"
-                        style={{
-                          ...textStyle,
-                          color:
-                            layer.fillType === 'gradient' ? layer.gradientColors[0] : layer.color,
-                        }}
-                      />
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onBlur={() => onSetEditingLayerId(null)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              onSetEditingLayerId(null);
+                            }
+                          }}
+                          rows={1}
+                          className="col-start-1 row-start-1 w-full h-full min-w-0 bg-transparent outline-none resize-none overflow-hidden selection:bg-[#7C3AED]/50 selection:text-white"
+                          style={{
+                            ...textStyle,
+                            overflowWrap: 'break-word',
+                            wordBreak: 'break-word',
+                            color:
+                              layer.fillType === 'gradient' ? layer.gradientColors[0] : layer.color,
+                          }}
+                        />
+                      </div>
                     ) : arcGeo ? (
                       <svg
                         width={arcGeo.boxWidth}
