@@ -168,7 +168,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-[#2A2A30]">
-          <div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/assets/aistudio/t_navicon_871691dc.png"
+              alt=""
+              aria-hidden="true"
+              className="w-6 h-6 rounded-md bg-white border border-zinc-200/80 dark:border-white/15 object-contain shrink-0"
+            />
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-[#F4F4F5]">
               Save As
             </h2>

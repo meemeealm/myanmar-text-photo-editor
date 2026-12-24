@@ -1129,6 +1129,12 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     return (
       <aside className="w-full lg:w-[328px] shrink-0 bg-white dark:bg-[#1E1E22] lg:border-l border-zinc-200 dark:border-[#2A2A30] flex flex-col items-center justify-center p-8 text-center h-full">
         <div className="space-y-3 max-w-[240px]">
+          <img
+            src="/assets/aistudio/t_navicon_871691dc.png"
+            alt=""
+            aria-hidden="true"
+            className="w-11 h-11 mx-auto rounded-xl bg-white border border-zinc-200/80 dark:border-white/15 shadow-xs object-contain"
+          />
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-[#F4F4F5]">
             Nothing Selected
           </h2>

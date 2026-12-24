@@ -1514,7 +1514,12 @@ export default function App() {
       <header className="h-12 sm:h-14 shrink-0 px-3 sm:px-4 lg:px-5 bg-white dark:bg-[#1E1E22] border-b border-zinc-200 dark:border-[#2A2A30] flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Brand Wordmark */}
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-sm sm:text-base font-bold tracking-tight text-zinc-900 dark:text-[#F4F4F5] whitespace-nowrap truncate">
+          <img
+            src="/assets/aistudio/t_navicon_871691dc.png"
+            alt="Myanmar Typography Studio logo"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-zinc-200/80 dark:border-white/15 shadow-xs object-contain shrink-0"
+          />
+          <span className="text-xs sm:text-sm font-normal tracking-tight text-zinc-900 dark:text-[#F4F4F5] whitespace-nowrap truncate">
             Myanmar Typography Studio
           </span>
         </div>
